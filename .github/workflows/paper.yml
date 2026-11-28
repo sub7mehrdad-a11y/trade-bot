@@ -10,10 +10,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   paper:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.PAPER_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: main
       - name: Run simulation and save account state

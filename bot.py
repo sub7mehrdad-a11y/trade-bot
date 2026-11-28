@@ -6,7 +6,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlencode
-from urllib.request import urlopen
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 API = "https://apiv2.nobitex.ir"
@@ -17,8 +18,13 @@ TEHRAN = ZoneInfo("Asia/Tehran")
 
 def fetch(path, *, allow_empty=False, **params):
     url = API + path + ("?" + urlencode(params) if params else "")
-    with urlopen(url, timeout=15) as response:
-        data = json.load(response)
+    request = Request(url, headers={"Accept": "application/json",
+                                    "User-Agent": "NobitexPaperBot/1.0"})
+    try:
+        with urlopen(request, timeout=15) as response:
+            data = json.load(response)
+    except HTTPError as error:
+        raise RuntimeError(f"Nobitex {path} returned HTTP {error.code}") from None
     if allow_empty and data.get("s") == "no_data":
         return None
     if data.get("status", data.get("s")) != "ok":
