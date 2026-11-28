@@ -15,10 +15,12 @@ FEE = float(os.getenv("PAPER_FEE", "0.002"))
 TEHRAN = ZoneInfo("Asia/Tehran")
 
 
-def fetch(path, **params):
+def fetch(path, *, allow_empty=False, **params):
     url = API + path + ("?" + urlencode(params) if params else "")
     with urlopen(url, timeout=15) as response:
         data = json.load(response)
+    if allow_empty and data.get("s") == "no_data":
+        return None
     if data.get("status", data.get("s")) != "ok":
         raise RuntimeError(f"Invalid Nobitex response for {path}")
     return data
@@ -27,7 +29,9 @@ def fetch(path, **params):
 def candles(minutes, now, count=350, start=None):
     params = {"countback": count} if start is None else {"from": start}
     data = fetch("/market/udf/history", symbol="BTCUSDT", resolution=minutes,
-                 to=now, **params)
+                 to=now, allow_empty=start is not None, **params)
+    if data is None:
+        return []
     return [row for row in zip(*(data[k] for k in "tohlcv"), strict=True)
             if row[0] + minutes * 60 <= now]
 
@@ -181,6 +185,11 @@ def backtest(days, rate):
     start = end - days * 86400
     rows = history(15, start - 350 * 900, end)
     hours = history(60, start - 350 * 3600, end)
+    for series, seconds in ((rows, 900), (hours, 3600)):
+        if (not series or series[0][0] > start - 200 * seconds
+                or series[-1][0] < end - 2 * seconds
+                or any(b[0] - a[0] != seconds for a, b in zip(series, series[1:]))):
+            raise RuntimeError(f"Incomplete historical data ({seconds // 60} minute candles)")
     hour_ends = [row[0] + 3600 for row in hours]
     state = initial(START_TOMAN / rate, start, rate)
     baseline = None
