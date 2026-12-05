@@ -4,7 +4,7 @@
   "rate_toman": 299951.0,
   "position": null,
   "trades": [],
-  "last_signal": 1796419800,
+  "last_signal": 1796439600,
   "peak": 33.338778667182304,
   "drawdown": 0,
   "day": "2026-12-05",
@@ -12,5 +12,5 @@
   "halted": false,
   "started": 1795971147,
   "equity": 33.338778667182304,
-  "updated": 1796420332
+  "updated": 1796440046
 }
